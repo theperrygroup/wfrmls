@@ -112,11 +112,11 @@ that is a library limit, not a confirmed account quota. Validate positive
 page sizes in your application.
 
 `get_all_properties_paginated()` uses `$skip`, accumulates results in memory,
-and returns accumulated records when any page raises an exception. Treat its
-output as potentially partial. For workflows that need every page, use the
-[next-link example](odata-queries.md#follow-collection-next-links), which
-propagates failures. Avoid treating a page count or `@odata.count` alone as a
-complete or stable snapshot of a changing feed.
+and propagates any exception raised during pagination instead of returning
+partial results. For workflows that follow `@odata.nextLink`, use the
+[next-link example](odata-queries.md#follow-collection-next-links). Avoid
+treating a page count or `@odata.count` alone as a complete or stable snapshot
+of a changing feed.
 
 ## Next steps
 

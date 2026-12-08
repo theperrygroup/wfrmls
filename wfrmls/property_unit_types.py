@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Union
 
-from .base_client import BaseClient
+from .base_client import BaseClient, TimeoutType
 
 
 class PropertyUnitTypesClient(BaseClient):
@@ -15,7 +15,10 @@ class PropertyUnitTypesClient(BaseClient):
     """
 
     def __init__(
-        self, bearer_token: Optional[str] = None, base_url: Optional[str] = None
+        self,
+        bearer_token: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout: Optional[TimeoutType] = None,
     ) -> None:
         """Initialize a service client and require credentials immediately.
 
@@ -23,11 +26,13 @@ class PropertyUnitTypesClient(BaseClient):
             bearer_token: Token, or None to read WFRMLS_BEARER_TOKEN.
             base_url: API base URL. None uses
                 https://resoapi.utahrealestate.com/reso/odata.
+            timeout: Request timeout in seconds or ``(connect, read)`` tuple.
+                Defaults to ``DEFAULT_TIMEOUT`` ``(5, 30)``.
 
         Raises:
             AuthenticationError: If no token is supplied or found in the environment.
         """
-        super().__init__(bearer_token=bearer_token, base_url=base_url)
+        super().__init__(bearer_token=bearer_token, base_url=base_url, timeout=timeout)
 
     def get_property_unit_types(
         self,

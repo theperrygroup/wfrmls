@@ -19,16 +19,16 @@ this guide does not assume a particular portal screen or token format.
 
 ## Use an environment variable
 
-Set `WFRMLS_BEARER_TOKEN` through your process environment, deployment secret
-store, or a local `.env` file. A local file has this form:
+Set `WFRMLS_BEARER_TOKEN` through your process environment or deployment secret
+store (or load a local `.env` file in your application entrypoint before
+constructing a client):
 
 ```dotenv
 WFRMLS_BEARER_TOKEN=replace-with-your-issued-token
 ```
 
 Exclude credential files from source control and restrict their local access.
-`python-dotenv` is invoked when the base-client module is imported; by default,
-an existing environment value takes precedence over a `.env` value.
+Importing `wfrmls` does not read `.env` files or mutate `os.environ`.
 
 ```python
 from wfrmls import WFRMLSClient
@@ -58,9 +58,10 @@ response = client.property.get_properties(top=1, select=["ListingId"])
 print("Records returned:", len(response["value"]))
 ```
 
-The constructor accepts only `bearer_token` and `base_url`. It has no `timeout`,
-`max_retries`, or `retry_delay` arguments. Changing `base_url` sends your
-credentials to that destination, so use an approved HTTPS service URL.
+The constructor accepts `bearer_token`, `base_url`, and `timeout` (defaulting
+to `(5, 30)` seconds). It has no `max_retries` or `retry_delay` arguments.
+Changing `base_url` sends your credentials to that destination, so use an
+approved HTTPS service URL.
 
 ## Understand lazy initialization and credential changes
 

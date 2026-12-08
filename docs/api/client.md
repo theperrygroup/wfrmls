@@ -8,16 +8,17 @@ description: Configure WFRMLSClient, understand lazy authentication, access reso
 
 ## Configure the client
 
-`WFRMLSClient(bearer_token=None, base_url=None)` stores configuration without making a request or checking credentials.
+`WFRMLSClient(bearer_token=None, base_url=None, timeout=None)` stores configuration without making a request or checking credentials.
 
 | Parameter | Type | Required | Description | Default |
 | --- | --- | --- | --- | --- |
 | `bearer_token` | `str \| None` | No | Token passed to each service client | `None` |
 | `base_url` | `str \| None` | No | Override the OData service root | `None` |
+| `timeout` | `float \| tuple[float, float] \| None` | No | Request timeout passed to each service client (`(5, 30)` when `None`) | `None` |
 
 When a service client is first constructed, it uses the explicit token or `WFRMLS_BEARER_TOKEN`. Missing credentials raise `AuthenticationError` at that point. Token validity is checked by the server when a request is made.
 
-The default service root is `https://resoapi.utahrealestate.com/reso/odata`. The facade's `bearer_token` and `base_url` properties return the values passed to its constructor, including `None`; they do not expose resolved environment values or defaults.
+The default service root is `https://resoapi.utahrealestate.com/reso/odata`. The facade's `bearer_token`, `base_url`, and `timeout` properties return the values passed to its constructor, including `None`; they do not expose resolved environment values or defaults.
 
 With `WFRMLS_BEARER_TOKEN` configured:
 
@@ -68,7 +69,7 @@ print(metadata_xml[:100])
 
 Discovery describes the server response for your credentials; it does not verify that every query, field, or relationship will succeed. The package does not parse the XML schema for you.
 
-Service-document failures use the [shared HTTP exception mapping](exceptions.md). Metadata retrieval uses a separate request with a 30-second timeout: any non-200 response raises generic `WFRMLSError`, and Requests transport exceptions propagate directly.
+Service-document failures use the [shared HTTP exception mapping](exceptions.md). Metadata retrieval uses a separate request with the configured timeout (`(5, 30)` by default): any non-200 response raises generic `WFRMLSError`, and Requests transport exceptions propagate directly.
 
 ## Related references
 

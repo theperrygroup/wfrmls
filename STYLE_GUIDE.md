@@ -92,8 +92,8 @@ client = WFRMLSClient(bearer_token="example-token")
 The default base URL is `https://resoapi.utahrealestate.com/reso/odata`.
 `WFRMLSClient` stores the constructor values and initializes a `BaseClient` or
 resource client on first access, so missing-token validation happens at that
-access. Document this timing accurately. The package calls `load_dotenv()` on
-import; tests and examples must not depend on a contributor's real credentials.
+access. Document this timing accurately. The package does not call `load_dotenv()`
+on import; tests and examples must not depend on a contributor's real credentials.
 
 Use placeholder tokens in documentation and fake tokens in mocked tests. Do not
 commit credentials or log bearer tokens, authorization headers, or private
@@ -114,9 +114,9 @@ their own derived result shapes. Document and test the actual shape.
 The property collection method caps a supplied `top` at 200. That is a client
 behavior, separate from the provider's current per-vendor page size or rate
 limits. The current property pagination helper uses `$top`/`$skip`, accumulates
-records in memory, and can return partial results after an exception. Do not
-describe it as automatic `@odata.nextLink` handling or a complete replication
-engine.
+records in memory, and propagates request exceptions instead of returning partial
+results. Do not describe it as automatic `@odata.nextLink` handling or a complete
+replication engine.
 
 Use ISO 8601 strings with an explicit timezone for timestamp examples. Preserve
 the distinction between date-only fields and timestamp fields. Avoid documenting

@@ -4,7 +4,7 @@ from datetime import date
 from enum import Enum
 from typing import Any, Dict, List, Optional, Union
 
-from .base_client import BaseClient
+from .base_client import BaseClient, TimeoutType
 from .exceptions import NotFoundError, ValidationError, WFRMLSError
 
 
@@ -37,18 +37,23 @@ class PropertyClient(BaseClient):
     """
 
     def __init__(
-        self, bearer_token: Optional[str] = None, base_url: Optional[str] = None
+        self,
+        bearer_token: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout: Optional[TimeoutType] = None,
     ) -> None:
         """Initialize a service client and resolve its credentials.
 
         Args:
             bearer_token: Explicit token, or None to use WFRMLS_BEARER_TOKEN.
             base_url: OData service root, or None for the package default.
+            timeout: Request timeout in seconds or ``(connect, read)`` tuple.
+                Defaults to ``DEFAULT_TIMEOUT`` ``(5, 30)``.
 
         Raises:
             AuthenticationError: If neither an explicit nor environment token exists.
         """
-        super().__init__(bearer_token=bearer_token, base_url=base_url)
+        super().__init__(bearer_token=bearer_token, base_url=base_url, timeout=timeout)
 
     def _normalize_property_response(
         self, response_data: Dict[str, Any], listing_id: str
@@ -390,55 +395,52 @@ class PropertyClient(BaseClient):
             pages_fetched, total_records, page_size, and last_skip. A count is copied
             only when present in the last response.
 
+        Raises:
+            WFRMLSError: Propagated immediately if any page request fails.
+
         Note:
-            Any request exception stops pagination and returns accumulated records
-            without an error marker. Empty or partial results do not prove a complete
-            sync. The helper uses offsets, does not follow next links, and keeps all
-            records in memory. Use explicit error-checked pages when completeness matters.
+            Any API or transport exception stops pagination and is raised instead of
+            returning truncated partial results. The helper uses offsets, does not
+            follow next links, and keeps all records in memory.
         """
-        all_results = []
+        all_results: List[Dict[str, Any]] = []
         pages_fetched = 0
         current_skip = 0
         page_size = min(page_size, 200)  # Enforce API limit
-
-        # Store original top parameter
-        original_top = kwargs.get("top")
+        last_response: Optional[Dict[str, Any]] = None
 
         while True:
             # Set pagination parameters
             kwargs["top"] = page_size
             kwargs["skip"] = current_skip
 
-            # Fetch current page
-            try:
-                response = self.get_properties(**kwargs)
-                pages_fetched += 1
+            # Fetch current page; propagate errors instead of returning partial data
+            last_response = self.get_properties(**kwargs)
+            pages_fetched += 1
 
-                # Extract results
-                page_results = response.get("value", [])
-                if not page_results:
-                    break  # No more data
+            # Extract results
+            page_results = last_response.get("value", [])
+            if not page_results:
+                break  # No more data
 
-                all_results.extend(page_results)
+            all_results.extend(page_results)
 
-                # Check if we should continue
-                if max_pages and pages_fetched >= max_pages:
-                    break
-
-                if len(page_results) < page_size:
-                    break  # Last page (partial results)
-
-                # Prepare for next page
-                current_skip += page_size
-
-            except Exception:
-                # If pagination fails, return what we have so far
+            # Check if we should continue
+            if max_pages and pages_fetched >= max_pages:
                 break
 
+            if len(page_results) < page_size:
+                break  # Last page (partial results)
+
+            # Prepare for next page
+            current_skip += page_size
+
         # Build combined response
-        combined_response = {
+        combined_response: Dict[str, Any] = {
             "@odata.context": (
-                response.get("@odata.context", "") if "response" in locals() else ""
+                last_response.get("@odata.context", "")
+                if last_response is not None
+                else ""
             ),
             "value": all_results,
             "pagination_info": {
@@ -450,8 +452,8 @@ class PropertyClient(BaseClient):
         }
 
         # Add count if it was in the last response
-        if "response" in locals() and "@odata.count" in response:
-            combined_response["@odata.count"] = response["@odata.count"]
+        if last_response is not None and "@odata.count" in last_response:
+            combined_response["@odata.count"] = last_response["@odata.count"]
 
         return combined_response
 

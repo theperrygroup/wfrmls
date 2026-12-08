@@ -104,10 +104,11 @@ and query support.
     history, or green verification attributes. Read the
     [API reference](api/index.md) and verify provider access before using them.
 
-Ordinary requests do not retry automatically or set a timeout. HTTP 429 raises
+Ordinary requests do not retry automatically and use a default `(5, 30)`
+connect/read timeout configurable via `timeout`. HTTP 429 raises
 `RateLimitError`; your application supplies any waiting or retry policy.
-The property pagination helper uses `$skip` and `$top`, rather than following
-`@odata.nextLink`, and can silently return partial results after an error.
+The property pagination helper uses `$skip` and `$top` rather than following
+`@odata.nextLink`, and raises on page errors instead of returning partial results.
 See [rate limits](guides/rate-limits.md),
 [error handling](guides/error-handling.md), and
 [data synchronization](guides/data-sync.md) before building an importer.

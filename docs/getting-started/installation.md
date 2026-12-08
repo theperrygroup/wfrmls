@@ -6,8 +6,8 @@ description: "Install wfrmls in a Python virtual environment, verify the install
 # Install the WFRMLS Python package
 
 Install `wfrmls` in the Python environment that will run your application.
-The package requires Python 3.8 or later and depends on `requests` and
-`python-dotenv`. The repository's test matrix covers Python 3.8–3.12.
+The package requires Python 3.8 or later and depends on `requests`. The
+repository's test matrix covers Python 3.8–3.12.
 
 ## Create a virtual environment
 

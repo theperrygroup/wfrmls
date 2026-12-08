@@ -4,8 +4,17 @@ from datetime import date
 
 import pytest
 import responses
+from requests.exceptions import ConnectionError
 
-from wfrmls.exceptions import NotFoundError, ServerError, ValidationError, WFRMLSError
+from wfrmls.exceptions import (
+    AuthenticationError,
+    NetworkError,
+    NotFoundError,
+    RateLimitError,
+    ServerError,
+    ValidationError,
+    WFRMLSError,
+)
 from wfrmls.properties import PropertyClient, PropertyStatus, PropertyType
 
 
@@ -609,6 +618,78 @@ class TestPropertyClient:
 
         assert len(result["value"]) == 200
         assert result["pagination_info"]["pages_fetched"] == 1
+
+    @responses.activate
+    def test_get_all_properties_paginated_raises_on_first_page_error(self) -> None:
+        """Pagination must raise on first-page API failure instead of returning empty data."""
+        responses.add(
+            responses.GET,
+            "https://resoapi.utahrealestate.com/reso/odata/Property",
+            json={"error": {"message": "Invalid credentials"}},
+            status=401,
+        )
+
+        with pytest.raises(AuthenticationError, match="Authentication failed"):
+            self.client.get_all_properties_paginated(page_size=200)
+
+    @responses.activate
+    @pytest.mark.parametrize(
+        ("status_code", "expected_exception"),
+        [
+            (401, AuthenticationError),
+            (429, RateLimitError),
+            (500, ServerError),
+        ],
+    )
+    def test_get_all_properties_paginated_raises_on_subsequent_page_api_error(
+        self, status_code: int, expected_exception: type
+    ) -> None:
+        """Pagination must raise on mid-sync HTTP errors instead of returning partial results."""
+        page1_response = {
+            "@odata.context": "test",
+            "value": [{"ListingId": f"P{i}"} for i in range(200)],
+        }
+        responses.add(
+            responses.GET,
+            "https://resoapi.utahrealestate.com/reso/odata/Property",
+            json=page1_response,
+            status=200,
+        )
+        responses.add(
+            responses.GET,
+            "https://resoapi.utahrealestate.com/reso/odata/Property",
+            json={"error": {"message": "Failure on page 2"}},
+            status=status_code,
+        )
+
+        with pytest.raises(expected_exception):
+            self.client.get_all_properties_paginated(page_size=200)
+
+        assert len(responses.calls) == 2
+
+    @responses.activate
+    def test_get_all_properties_paginated_raises_on_network_error(self) -> None:
+        """Pagination must raise NetworkError on transport failures instead of returning partial results."""
+        page1_response = {
+            "@odata.context": "test",
+            "value": [{"ListingId": f"P{i}"} for i in range(200)],
+        }
+        responses.add(
+            responses.GET,
+            "https://resoapi.utahrealestate.com/reso/odata/Property",
+            json=page1_response,
+            status=200,
+        )
+        responses.add(
+            responses.GET,
+            "https://resoapi.utahrealestate.com/reso/odata/Property",
+            body=ConnectionError("Connection reset by peer"),
+        )
+
+        with pytest.raises(NetworkError, match="Connection reset by peer"):
+            self.client.get_all_properties_paginated(page_size=200)
+
+        assert len(responses.calls) == 2
 
     @responses.activate
     def test_search_properties_by_multiple_criteria_success(self) -> None:

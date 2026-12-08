@@ -19,7 +19,6 @@ updates:
       production-dependencies:
         patterns:
           - "requests*"
-          - "python-dotenv*"
       development-dependencies:
         patterns:
           - "pytest*"
