@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Breaking Changes
 
+- **BREAKING**: Dropped EOL Python 3.8 and 3.9 support; minimum supported Python version is now Python 3.10 (`requires-python = ">=3.10"`).
 - **BREAKING**: Removed module-level `load_dotenv()` from `wfrmls.base_client` and dropped the `python-dotenv` runtime dependency. Importing `wfrmls` no longer reads local `.env` files or mutates `os.environ`. Callers must pass `bearer_token` explicitly or populate `WFRMLS_BEARER_TOKEN` in the process environment before initializing a service client.
 - **BREAKING**: `PropertyClient.get_all_properties_paginated()` now propagates API and transport exceptions (`AuthenticationError`, `RateLimitError`, `ServerError`, `NetworkError`, and other `WFRMLSError` subclasses) instead of catching `Exception` and silently returning truncated partial results.
 

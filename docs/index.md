@@ -11,7 +11,7 @@ agents, offices, open houses, and supporting metadata.
 
 ## Start with a working request
 
-You need Python 3.8 or later and a provider-issued bearer token. Install the
+You need Python 3.10 or later and a provider-issued bearer token. Install the
 package with `python -m pip install wfrmls`, then configure
 `WFRMLS_BEARER_TOKEN` in your application's environment.
 

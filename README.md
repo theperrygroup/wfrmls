@@ -23,7 +23,7 @@ API access. The software's MIT license does not grant rights to MLS data.
 
 ## Installation
 
-The library supports Python 3.8 and later. Building the documentation uses
+The library supports Python 3.10 and later. Building the documentation uses
 Python 3.11, as configured in the documentation workflow.
 
 ```bash

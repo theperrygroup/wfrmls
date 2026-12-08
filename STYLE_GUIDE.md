@@ -7,13 +7,13 @@ configuration in [pyproject.toml](pyproject.toml), [setup.cfg](setup.cfg), and
 
 ## Supported Python and tools
 
-The package declares Python 3.8 or newer. The checked-in CI and release workflows
-test Python 3.8 through 3.12. Keep library syntax compatible with Python 3.8 until
+The package declares Python 3.10 or newer. The checked-in CI and release workflows
+test Python 3.10 through 3.12. Keep library syntax compatible with Python 3.10 until
 the declared minimum and the workflows change together.
 
 | Tool | Repository configuration | Contributor guidance |
 | --- | --- | --- |
-| Black | Line length 88; target `py38` | Format Python code with Black. |
+| Black | Line length 88; target `py310` | Format Python code with Black. |
 | isort | Black profile; line length 88; multiline mode 3 | Sort imports with isort. |
 | flake8 | Settings in `setup.cfg` | Preserve the configured ignores; avoid new lint findings. |
 | mypy | Typed definitions, return warnings, strict equality | Add precise annotations; this is a selected set of checks, not `strict = true`. |
@@ -60,7 +60,7 @@ Use `snake_case` for modules, functions, methods, parameters, and local variable
 members. Name resource clients after their actual resource, such as
 `PropertyClient`, `MemberClient`, and `OpenHouseClient`.
 
-Annotate public parameters and return values. Follow the existing Python 3.8
+Annotate public parameters and return values. Follow the existing Python 3.10
 compatible `typing` forms such as `Dict[str, Any]`, `List[str]`, `Optional[int]`,
 and `Union[List[str], str]`. Use `Any` for genuinely unstructured provider data,
 rather than discarding types for the whole interface.
