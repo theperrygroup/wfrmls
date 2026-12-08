@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12"]
 
     steps:
     - uses: actions/checkout@v4
@@ -147,7 +147,7 @@ jobs:
         
         echo "" >> CHANGELOG.md
         echo "### Package Information" >> CHANGELOG.md
-        echo "- **Python Support**: 3.8 - 3.12" >> CHANGELOG.md
+        echo "- **Python Support**: 3.10 - 3.12" >> CHANGELOG.md
         echo "- **PyPI Package**: [wfrmls $VERSION](https://pypi.org/project/wfrmls/$VERSION/)" >> CHANGELOG.md
         echo "- **Documentation**: [GitHub Docs](https://theperrygroup.github.io/wfrmls/)" >> CHANGELOG.md
 

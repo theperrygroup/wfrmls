@@ -85,9 +85,10 @@ else:
     print("Records returned:", len(response["value"]))
 ```
 
-No automatic retry occurs. Most service requests also have no explicit
-timeout in the library. Review [error handling](../guides/error-handling.md)
-and [rate limits](../guides/rate-limits.md) before running a scheduled workload.
+No automatic retry occurs. Service requests use a default `(5, 30)` timeout
+(5 s connect, 30 s read), configurable via `WFRMLSClient(timeout=...)`. Review
+[error handling](../guides/error-handling.md) and
+[rate limits](../guides/rate-limits.md) before running a scheduled workload.
 
 ## Explore other responses
 

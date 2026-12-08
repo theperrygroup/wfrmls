@@ -12,7 +12,7 @@ separate provider agreement and an authorized bearer token.
 
 ## Before you start
 
-- Use Python 3.8 or later; the repository tests Python 3.8–3.12.
+- Use Python 3.10 or later; the repository tests Python 3.10–3.12.
 - Obtain API access and credentials from UtahRealEstate for your intended use.
 - Know which resources and fields your account is permitted to read.
 

@@ -107,15 +107,13 @@ Prefer an explicit UTC datetime string for modification cutoffs. The helper remo
 
 Unknown keys and falsey values, including numeric zero, are ignored. Existing `filter_query` is joined with `and` without added parentheses. Text values are inserted into expressions without escaping; build properly escaped OData literals yourself for text containing apostrophes.
 
-## Pagination and partial results
+## Pagination behavior
 
 `get_all_properties_paginated(page_size=200, max_pages=None, **kwargs)` sends repeated `$top`/`$skip` queries. It replaces any supplied `top` and `skip`, clamps `page_size` above 200, and accumulates records in memory.
 
 The return dictionary contains `value`, `@odata.context`, and `pagination_info` with `pages_fetched`, `total_records`, `page_size`, and `last_skip`. `@odata.count` is copied only if it appears in the last response.
 
-**This helper catches request exceptions and returns accumulated results without an error marker.** An empty result can therefore mean an empty dataset or failure on the first request. A successful-looking dictionary does not prove a complete sync. Use explicit page requests with your own error handling when completeness matters.
-
-Use a positive `page_size` and a positive `max_pages` when limiting work. `max_pages=None` or `0` adds no page limit. The helper stops after an empty/short page or the requested page limit; it does not follow next links.
+Any API or network error during pagination propagates immediately instead of returning truncated partial results. Use a positive `page_size` and a positive `max_pages` when limiting work. `max_pages=None` or `0` adds no page limit. The helper stops after an empty/short page or the requested page limit; it does not follow next links.
 
 ## Location helper limitations
 

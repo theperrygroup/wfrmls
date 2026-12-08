@@ -1,10 +1,16 @@
 """Tests for base client."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import Mock, patch
+
 import pytest
 import responses
 from requests.exceptions import ConnectionError, Timeout
 
-from wfrmls.base_client import BaseClient
+from wfrmls.base_client import DEFAULT_TIMEOUT, BaseClient
 from wfrmls.exceptions import (
     AuthenticationError,
     NetworkError,
@@ -24,6 +30,64 @@ class TestBaseClientInit:
         client = BaseClient(bearer_token="test_token")
         assert client.bearer_token == "test_token"
         assert client.base_url == "https://resoapi.utahrealestate.com/reso/odata"
+        assert client.timeout == DEFAULT_TIMEOUT
+        assert client.timeout is not None
+
+    def test_init_with_custom_timeout(self) -> None:
+        """Test initialization with custom timeout values."""
+        client_scalar = BaseClient(bearer_token="test_token", timeout=12.5)
+        assert client_scalar.timeout == 12.5
+
+        client_tuple = BaseClient(bearer_token="test_token", timeout=(2, 10))
+        assert client_tuple.timeout == (2, 10)
+
+    def test_import_does_not_load_dotenv_file(self, tmp_path: Path) -> None:
+        """Importing wfrmls must not read .env files into os.environ."""
+        dotenv_file = tmp_path / ".env"
+        dotenv_file.write_text(
+            "WFRMLS_DOTENV_SENTINEL=should-not-load\n"
+            "WFRMLS_BEARER_TOKEN=placeholder-from-dotenv\n",
+            encoding="utf-8",
+        )
+
+        repo_root = str(Path(__file__).resolve().parent.parent)
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("WFRMLS_DOTENV_SENTINEL", "WFRMLS_BEARER_TOKEN")
+        }
+        existing_pythonpath = clean_env.get("PYTHONPATH")
+        clean_env["PYTHONPATH"] = (
+            f"{repo_root}{os.pathsep}{existing_pythonpath}"
+            if existing_pythonpath
+            else repo_root
+        )
+
+        script = (
+            "import os, wfrmls, wfrmls.base_client\n"
+            "assert 'WFRMLS_DOTENV_SENTINEL' not in os.environ, "
+            "'sentinel was loaded from .env'\n"
+            "assert 'WFRMLS_BEARER_TOKEN' not in os.environ, "
+            "'token was loaded from .env'\n"
+            "try:\n"
+            "    wfrmls.base_client.BaseClient()\n"
+            "except wfrmls.AuthenticationError:\n"
+            "    pass\n"
+            "else:\n"
+            "    raise AssertionError('Expected AuthenticationError without env token')\n"
+        )
+
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=str(tmp_path),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert (
+            result.returncode == 0
+        ), f"Subprocess failed:\nstdout={result.stdout}\nstderr={result.stderr}"
 
     def test_init_with_custom_base_url(self) -> None:
         """Test initialization with custom base URL."""
@@ -284,3 +348,54 @@ class TestBaseClient:
         client = BaseClient(bearer_token="test", base_url="https://custom.api.com/api")
         assert client.base_url == "https://custom.api.com/api"
         assert client.session.headers["Authorization"] == "Bearer test"
+
+    def test_request_passes_default_timeout(self) -> None:
+        """Shared HTTP requests pass non-None DEFAULT_TIMEOUT to session.request."""
+        mock_resp = Mock()
+        mock_resp.status_code = 200
+        mock_resp.content = b'{"value": []}'
+        mock_resp.json.return_value = {"value": []}
+
+        with patch.object(
+            self.client.session, "request", return_value=mock_resp
+        ) as mock_request:
+            result = self.client.get("Property", params={"$top": 5})
+
+        assert result == {"value": []}
+        mock_request.assert_called_once()
+        _, kwargs = mock_request.call_args
+        assert kwargs["timeout"] == DEFAULT_TIMEOUT
+        assert kwargs["timeout"] is not None
+
+    def test_request_respects_custom_constructor_timeout(self) -> None:
+        """Shared HTTP requests pass the client's custom constructor timeout."""
+        client = BaseClient(bearer_token="test_bearer_token", timeout=(3, 15))
+        mock_resp = Mock()
+        mock_resp.status_code = 200
+        mock_resp.content = b'{"value": []}'
+        mock_resp.json.return_value = {"value": []}
+
+        with patch.object(
+            client.session, "request", return_value=mock_resp
+        ) as mock_request:
+            client.get("Property")
+
+        mock_request.assert_called_once()
+        _, kwargs = mock_request.call_args
+        assert kwargs["timeout"] == (3, 15)
+
+    def test_request_respects_per_request_timeout_override(self) -> None:
+        """Per-request timeout overrides the client default."""
+        mock_resp = Mock()
+        mock_resp.status_code = 200
+        mock_resp.content = b'{"value": []}'
+        mock_resp.json.return_value = {"value": []}
+
+        with patch.object(
+            self.client.session, "request", return_value=mock_resp
+        ) as mock_request:
+            self.client.get("Property", timeout=7.5)
+
+        mock_request.assert_called_once()
+        _, kwargs = mock_request.call_args
+        assert kwargs["timeout"] == 7.5

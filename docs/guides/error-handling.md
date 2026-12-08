@@ -82,9 +82,10 @@ response = read_with_retry(
 print("Records returned:", len(response["value"]))
 ```
 
-Choose attempts and delays for your provider contract and workload. This policy
-has an attempt limit, but cannot impose a total deadline on the library's
-base requests because they have no explicit timeout. HTTP `Retry-After` is
+Choose attempts and delays for your provider contract and workload. Shared
+service requests apply a default `(5, 30)` connect/read timeout (configurable
+via `WFRMLSClient(timeout=...)`), while total elapsed time across retries
+remains bounded by your application's retry policy. HTTP `Retry-After` is
 optional and has defined seconds/date forms; this helper cannot honor it because
 the library exceptions do not expose headers. See
 [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3) and
@@ -92,10 +93,10 @@ the library exceptions do not expose headers. See
 
 ## Distinguish the metadata and paging paths
 
-`WFRMLSClient.get_metadata()` uses a separate Requests call with a 30-second
-timeout. Transport failures can escape as `requests.exceptions.RequestException`,
-and a non-200 response raises a plain `WFRMLSError` without the base client's
-status mapping.
+`WFRMLSClient.get_metadata()` uses a separate Requests call with the client's
+configured timeout (`(5, 30)` by default). Transport failures can escape as
+`requests.exceptions.RequestException`, and a non-200 response raises a plain
+`WFRMLSError` without the base client's status mapping.
 
 The [next-link example](odata-queries.md#follow-collection-next-links) also
 uses Requests directly, sets timeouts, and raises `HTTPError` on bad statuses.
@@ -105,7 +106,7 @@ retry example above is for normal library service calls.
 ## Preserve synchronization failures
 
 Do not convert a failed page into an empty collection or advance a checkpoint
-after a partial run. The library's `get_all_properties_paginated()` catches page
-failures and returns partial records, so a successful return from it is
-insufficient evidence of a complete sync. Follow the
-[synchronization guide](data-sync.md) for a failure-preserving pattern.
+after a partial run. The library's `get_all_properties_paginated()` propagates
+page failures instead of returning partial records, though it uses `$top`/`$skip`
+offsets rather than `@odata.nextLink`. Follow the
+[synchronization guide](data-sync.md) for a failure-preserving replication pattern.

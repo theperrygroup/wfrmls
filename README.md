@@ -23,7 +23,7 @@ API access. The software's MIT license does not grant rights to MLS data.
 
 ## Installation
 
-The library supports Python 3.8 and later. Building the documentation uses
+The library supports Python 3.10 and later. Building the documentation uses
 Python 3.11, as configured in the documentation workflow.
 
 ```bash
@@ -32,8 +32,9 @@ python -m pip install wfrmls
 
 Set `WFRMLS_BEARER_TOKEN` in your application's environment, or pass
 `bearer_token` when constructing the client. Keep credentials out of source
-control, logs, and public examples. The client also loads a local `.env` file
-through `python-dotenv`; exclude that file from Git.
+control, logs, and public examples. Importing `wfrmls` does not load `.env`
+files automatically; load local `.env` files in your own application entrypoint
+if needed and exclude them from Git.
 
 ## Query active property listings
 
@@ -98,12 +99,16 @@ should not be treated as complete market statistics.
   Confirm provider access before using those classes; historical outage notes
   do not establish current availability.
 - **Pagination:** `get_all_properties_paginated()` combines pages using
-  `$top` and `$skip`. It does not follow `@odata.nextLink` and silently returns
-  collected records if a request fails. `pagination_info` has no completeness
-  flag. Use explicit request/error handling for a reliable synchronization.
-- **Retries and timeouts:** ordinary resource requests have no automatic
-  retry, rate limiter, or request timeout. Configure the underlying service
-  session or application policy as described in the
+  `$top` and `$skip`. It does not follow `@odata.nextLink`, accumulates records
+  in memory, and propagates API or transport errors rather than returning
+  truncated partial results. For `@odata.nextLink` replication workflows, see
+  the [data synchronization](https://theperrygroup.github.io/wfrmls/guides/data-sync/)
+  guide.
+- **Retries and timeouts:** shared resource requests and `get_metadata()` apply
+  a default timeout of `(5, 30)` seconds (5 s connect, 30 s read), configurable
+  via the `timeout` constructor parameter. The library does not implement
+  automatic retries or rate limiting; configure your application policy as
+  described in the
   [error handling](https://theperrygroup.github.io/wfrmls/guides/error-handling/)
   and [rate limits](https://theperrygroup.github.io/wfrmls/guides/rate-limits/)
   guides. HTTP 429 responses raise `RateLimitError`.
@@ -133,7 +138,7 @@ source .venv/bin/activate
 python -m pip install -e '.[dev]'
 
 # Mocked tests; no provider credentials or live API calls are needed.
-PYTHON_DOTENV_DISABLED=1 WFRMLS_BEARER_TOKEN='' \
+WFRMLS_BEARER_TOKEN='' \
     python -m pytest tests/ --ignore=tests/test_integration.py
 ```
 

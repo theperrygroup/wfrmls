@@ -202,10 +202,10 @@ that your provider follows that contract. A changing feed is not necessarily
 a stable snapshot, even with deterministic ordering. Use overlap and periodic
 reconciliation when replicating data.
 
-`get_all_properties_paginated()` instead increments `$skip` and stops after
-any exception, returning accumulated records. It ignores next links and
-stores the combined result in memory. Use it only when partial results are
-acceptable; its return value cannot prove a complete replication.
+`get_all_properties_paginated()` instead increments `$skip` and propagates
+any page exception rather than returning truncated partial results. It ignores
+next links and stores the combined result in memory; use `@odata.nextLink`
+iteration when complete snapshot replication is required.
 
 See [data synchronization](data-sync.md) for transaction and checkpoint
 boundaries, and [property search](property-search.md) for media expansion.
