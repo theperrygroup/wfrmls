@@ -47,7 +47,6 @@ Do not log tokens or complete response payloads containing personal data. The ex
 
 - `get_metadata()` uses a direct Requests call. Non-200 responses raise generic `WFRMLSError` without shared HTTP attributes; transport exceptions propagate as Requests exceptions.
 - Analytics helpers catch exceptions and return `{"error": ...}` instead of raising them.
-- `get_all_properties_paginated()` catches request failures and returns partial data without an error marker.
 - `DeletedClient.get_all_deleted_for_sync()` suppresses per-resource failures, retaining empty lists for those resources without an error marker.
 - Incorrect or duplicate Python keyword arguments can raise `TypeError`; that is not a `WFRMLSError` subclass.
 

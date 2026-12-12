@@ -23,9 +23,10 @@ committed, and the checkpoint was persisted with those writes. If a request,
 validation, or storage operation fails, leave the checkpoint unchanged and
 report the failure. Do not replace failures with empty lists.
 
-`get_all_properties_paginated()` suppresses page exceptions and returns partial
-records. `get_all_deleted_for_sync()` fetches one page per resource and substitutes
-an empty list after an exception. Neither helper proves a complete sync.
+`get_all_properties_paginated()` uses `$top`/`$skip` offsets rather than
+following `@odata.nextLink` (propagating page exceptions). `get_all_deleted_for_sync()`
+fetches one page per resource and substitutes an empty list after an exception.
+Neither helper replaces a full `@odata.nextLink` replication workflow.
 
 ## Query an overlapping UTC window
 

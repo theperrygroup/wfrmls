@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Union
 
-from .base_client import BaseClient
+from .base_client import BaseClient, TimeoutType
 
 
 class LookupClient(BaseClient):
@@ -14,18 +14,23 @@ class LookupClient(BaseClient):
     """
 
     def __init__(
-        self, bearer_token: Optional[str] = None, base_url: Optional[str] = None
+        self,
+        bearer_token: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout: Optional[TimeoutType] = None,
     ) -> None:
         """Initialize the Lookup resource client and validate credentials.
 
         Args:
             bearer_token: Token string, or WFRMLS_BEARER_TOKEN when omitted.
             base_url: Service URL; defaults to the UtahRealEstate.com OData URL.
+            timeout: Request timeout in seconds or ``(connect, read)`` tuple.
+                Defaults to ``DEFAULT_TIMEOUT`` ``(5, 30)``.
 
         Raises:
             AuthenticationError: If no token is supplied or found in the environment.
         """
-        super().__init__(bearer_token=bearer_token, base_url=base_url)
+        super().__init__(bearer_token=bearer_token, base_url=base_url, timeout=timeout)
 
     def get_lookups(
         self,

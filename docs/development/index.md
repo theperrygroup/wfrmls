@@ -7,7 +7,7 @@ description: "Set up a WFRMLS contributor environment, run offline tests and CI 
 
 Run contributor commands from the repository root. Use Python 3.11 for the
 current development and documentation toolchain; the library's compatibility
-matrix also tests Python 3.8–3.12.
+matrix also tests Python 3.10–3.12.
 
 ## Set up a local checkout
 

@@ -74,7 +74,7 @@ saving time, so a fixed UTC−7 conversion is unsuitable year-round. See
 [NIST's daylight saving guidance](https://www.nist.gov/pml/time-and-frequency-division/popular-links/daylight-saving-time-dst)
 and [Python's IANA timezone support](https://docs.python.org/3/library/zoneinfo.html).
 
-For Python 3.9 or newer, with IANA timezone data installed:
+With IANA timezone data installed:
 
 ```python
 from datetime import datetime
@@ -85,7 +85,5 @@ local_start = start.astimezone(ZoneInfo("America/Denver"))
 local_date = local_start.date()
 ```
 
-`zoneinfo` is not in the Python 3.8 standard library. Applications supporting
-Python 3.8 need their own compatible timezone library; the wrapper does not
-supply one. Confirm the provider's current `OpenHouseDate` convention before
+Confirm the provider's current `OpenHouseDate` convention before
 using that field for date-based filtering.

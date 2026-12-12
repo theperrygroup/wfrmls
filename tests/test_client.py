@@ -1,8 +1,11 @@
 """Tests for main WFRMLS client."""
 
+from unittest.mock import Mock, patch
+
 import pytest
 import responses
 
+from wfrmls.base_client import DEFAULT_TIMEOUT
 from wfrmls.client import WFRMLSClient
 from wfrmls.exceptions import WFRMLSError
 
@@ -217,13 +220,57 @@ class TestWFRMLSClient:
         """Test that bearer tokens are properly propagated to sub-clients."""
         custom_token = "custom_test_token"
         custom_url = "https://custom.api.com"
+        custom_timeout = (2, 12)
 
-        client = WFRMLSClient(bearer_token=custom_token, base_url=custom_url)
+        client = WFRMLSClient(
+            bearer_token=custom_token,
+            base_url=custom_url,
+            timeout=custom_timeout,
+        )
 
-        # Access a few clients to verify token/URL propagation
+        # Access a few clients to verify token/URL/timeout propagation
+        assert client.timeout == custom_timeout
         assert client.property.bearer_token == custom_token
         assert client.property.base_url == custom_url
+        assert client.property.timeout == custom_timeout
         assert client.member.bearer_token == custom_token
         assert client.member.base_url == custom_url
+        assert client.member.timeout == custom_timeout
         assert client.deleted.bearer_token == custom_token
         assert client.deleted.base_url == custom_url
+        assert client.deleted.timeout == custom_timeout
+
+    def test_service_document_and_metadata_use_configured_timeout(self) -> None:
+        """WFRMLSClient applies default and custom timeouts on shared and metadata requests."""
+        default_client = WFRMLSClient(bearer_token="test_bearer_token")
+        assert default_client.timeout is None
+        assert default_client.property.timeout == DEFAULT_TIMEOUT
+
+        custom_client = WFRMLSClient(bearer_token="test_bearer_token", timeout=(4, 18))
+        base_client = custom_client._get_base_client()
+
+        mock_doc_resp = Mock()
+        mock_doc_resp.status_code = 200
+        mock_doc_resp.content = b'{"value": []}'
+        mock_doc_resp.json.return_value = {"value": []}
+
+        with patch.object(
+            base_client.session, "request", return_value=mock_doc_resp
+        ) as mock_request:
+            custom_client.get_service_document()
+
+        mock_request.assert_called_once()
+        assert mock_request.call_args[1]["timeout"] == (4, 18)
+
+        mock_meta_resp = Mock()
+        mock_meta_resp.status_code = 200
+        mock_meta_resp.text = "<edmx:Edmx/>"
+
+        with patch.object(
+            base_client.session, "get", return_value=mock_meta_resp
+        ) as mock_get:
+            xml = custom_client.get_metadata()
+
+        assert xml == "<edmx:Edmx/>"
+        mock_get.assert_called_once()
+        assert mock_get.call_args[1]["timeout"] == (4, 18)

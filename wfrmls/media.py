@@ -4,7 +4,7 @@ from datetime import date, datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional, Union
 
-from .base_client import BaseClient
+from .base_client import BaseClient, TimeoutType
 
 
 class MediaType(Enum):
@@ -39,18 +39,23 @@ class MediaClient(BaseClient):
     """
 
     def __init__(
-        self, bearer_token: Optional[str] = None, base_url: Optional[str] = None
+        self,
+        bearer_token: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout: Optional[TimeoutType] = None,
     ) -> None:
         """Initialize a service client and resolve its credentials.
 
         Args:
             bearer_token: Explicit token, or None to use WFRMLS_BEARER_TOKEN.
             base_url: OData service root, or None for the package default.
+            timeout: Request timeout in seconds or ``(connect, read)`` tuple.
+                Defaults to ``DEFAULT_TIMEOUT`` ``(5, 30)``.
 
         Raises:
             AuthenticationError: If neither an explicit nor environment token exists.
         """
-        super().__init__(bearer_token=bearer_token, base_url=base_url)
+        super().__init__(bearer_token=bearer_token, base_url=base_url, timeout=timeout)
 
     def get_media(
         self,

@@ -3,6 +3,7 @@
 from builtins import property as property_decorator
 from typing import TYPE_CHECKING, Any, Dict, Optional, cast
 
+from .base_client import TimeoutType
 from .exceptions import WFRMLSError
 
 # Use TYPE_CHECKING to avoid import cycles and property conflicts
@@ -42,13 +43,18 @@ class WFRMLSClient:
     """
 
     def __init__(
-        self, bearer_token: Optional[str] = None, base_url: Optional[str] = None
+        self,
+        bearer_token: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout: Optional[TimeoutType] = None,
     ) -> None:
         """Store client configuration for later service construction.
 
         Args:
             bearer_token: Token passed to service clients; None defers to their environment lookup.
             base_url: Service root override; None defers to the service default.
+            timeout: Request timeout in seconds or ``(connect, read)`` tuple passed to
+                service clients; None defers to ``DEFAULT_TIMEOUT`` ``(5, 30)``.
 
         Note:
             Missing credentials do not raise here. AuthenticationError is raised when
@@ -56,6 +62,7 @@ class WFRMLSClient:
         """
         self._bearer_token = bearer_token
         self._base_url = base_url
+        self._timeout = timeout
 
         # Service clients - lazily initialized
         self._property: Optional["PropertyClient"] = None
@@ -78,7 +85,9 @@ class WFRMLSClient:
             from .base_client import BaseClient
 
             self._base_client = BaseClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._base_client
 
@@ -97,6 +106,14 @@ class WFRMLSClient:
         A None value does not mean a constructed service lacks its default root.
         """
         return self._base_url
+
+    @property_decorator
+    def timeout(self) -> Optional[TimeoutType]:
+        """Return the explicitly configured timeout, possibly None.
+
+        A None value means constructed services use ``DEFAULT_TIMEOUT`` ``(5, 30)``.
+        """
+        return self._timeout
 
     def get_service_document(self) -> Dict[str, Any]:
         """Retrieve the service-root JSON document with one GET request.
@@ -129,7 +146,8 @@ class WFRMLSClient:
             requests.exceptions.RequestException: For the direct metadata transport call.
 
         Note:
-            This direct request has a 30-second timeout and does not use BaseClient's
+            This direct request uses the configured timeout (``DEFAULT_TIMEOUT``,
+            5 s connect and 30 s read, by default) and does not use BaseClient's
             JSON response handler or exception mapping.
         """
         base_client = self._get_base_client()
@@ -139,7 +157,9 @@ class WFRMLSClient:
             "Authorization": f"Bearer {base_client.bearer_token}",
             "Accept": "application/xml",
         }
-        response = base_client.session.get(url, headers=headers, timeout=30)
+        response = base_client.session.get(
+            url, headers=headers, timeout=base_client.timeout
+        )
 
         if response.status_code != 200:
             raise WFRMLSError(f"Failed to fetch metadata: {response.status_code}")
@@ -160,7 +180,9 @@ class WFRMLSClient:
             from .properties import PropertyClient
 
             self._property = PropertyClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._property
 
@@ -178,7 +200,9 @@ class WFRMLSClient:
             from .member import MemberClient
 
             self._member = MemberClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._member
 
@@ -196,7 +220,9 @@ class WFRMLSClient:
             from .office import OfficeClient
 
             self._office = OfficeClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._office
 
@@ -214,7 +240,9 @@ class WFRMLSClient:
             from .openhouse import OpenHouseClient
 
             self._openhouse = OpenHouseClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._openhouse
 
@@ -240,7 +268,9 @@ class WFRMLSClient:
             from .data_system import DataSystemClient
 
             self._data_system = DataSystemClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._data_system
 
@@ -258,7 +288,9 @@ class WFRMLSClient:
             from .resource import ResourceClient
 
             self._resource = ResourceClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._resource
 
@@ -276,7 +308,9 @@ class WFRMLSClient:
             from .property_unit_types import PropertyUnitTypesClient
 
             self._property_unit_types = PropertyUnitTypesClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._property_unit_types
 
@@ -294,7 +328,9 @@ class WFRMLSClient:
             from .lookup import LookupClient
 
             self._lookup = LookupClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._lookup
 
@@ -312,7 +348,9 @@ class WFRMLSClient:
             from .adu import AduClient
 
             self._adu = AduClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._adu
 
@@ -330,6 +368,8 @@ class WFRMLSClient:
             from .deleted import DeletedClient
 
             self._deleted = DeletedClient(
-                bearer_token=self._bearer_token, base_url=self._base_url
+                bearer_token=self._bearer_token,
+                base_url=self._base_url,
+                timeout=self._timeout,
             )
         return self._deleted
